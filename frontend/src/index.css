@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#141C19] text-slate-100 font-sans;
+  }
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1.2px, transparent 1.2px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1.2px, transparent 1.2px);
+  background-size: 32px 32px;
+}
+
+/* Glassmorphism custom classes */
+.glass {
+  background: rgba(20, 28, 25, 0.45);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.25),
+    0 12px 24px -4px rgba(0, 0, 0, 0.35),
+    0 24px 48px -8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.glass-dark {
+  background: linear-gradient(135deg, rgba(20, 28, 25, 0.55) 0%, rgba(20, 28, 25, 0.30) 100%);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.28),
+    0 12px 24px -4px rgba(0, 0, 0, 0.38),
+    0 24px 48px -8px rgba(0, 0, 0, 0.48),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.10);
+}
+
+.glass-modal {
+  background: rgba(20, 28, 25, 0.65);
+  backdrop-filter: blur(36px);
+  -webkit-backdrop-filter: blur(36px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 8px 16px -2px rgba(0, 0, 0, 0.35),
+    0 24px 48px -8px rgba(0, 0, 0, 0.50),
+    0 40px 80px -16px rgba(0, 0, 0, 0.65),
+    inset 0 1px 2px 0 rgba(255, 255, 255, 0.15);
+}
+
+.glass-hover {
+  transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.glass-hover:hover {
+  background: linear-gradient(135deg, rgba(20, 28, 25, 0.65) 0%, rgba(20, 28, 25, 0.40) 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 10px 20px -2px rgba(0, 0, 0, 0.30),
+    0 32px 64px -12px rgba(0, 0, 0, 0.55),
+    0 50px 100px -20px rgba(0, 0, 0, 0.65),
+    inset 0 1px 2px 0 rgba(255, 255, 255, 0.20);
+  transform: perspective(1000px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-6px) scale(1.02);
+}
+
+.glass-input {
+  background: rgba(10, 15, 12, 0.40);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  transition: all 0.2s ease-in-out;
+}
+
+.glass-input:focus {
+  outline: none;
+  background: rgba(10, 15, 12, 0.55);
+  border-color: rgba(234, 88, 12, 0.55);
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.20);
+}
+
+
+/* Liquid lava-lamp organic shape warping animations */
+@keyframes liquid-blob {
+  0% {
+    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
+  }
+
+  33% {
+    border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%;
+    transform: translate(30px, -40px) scale(1.1) rotate(120deg);
+  }
+
+  66% {
+    border-radius: 30% 70% 42% 58% / 40% 60% 40% 60%;
+    transform: translate(-30px, 20px) scale(0.9) rotate(240deg);
+  }
+
+  100% {
+    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
+    transform: translate(0px, 0px) scale(1) rotate(360deg);
+  }
+}
+
+.animate-liquid {
+  animation: liquid-blob 16s infinite alternate ease-in-out;
+}
+
+.animate-liquid-slow {
+  animation: liquid-blob 28s infinite alternate-reverse ease-in-out;
+}
+
+.animate-liquid-fast {
+  animation: liquid-blob 10s infinite alternate ease-in-out;
+}
+
+/* Hide scrollbar but keep functionality */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
