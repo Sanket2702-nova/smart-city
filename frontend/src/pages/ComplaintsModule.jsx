@@ -186,7 +186,7 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
 
       {showAddForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-md">
-          <div className="w-full max-w-2xl p-8 rounded-2xl glass-modal flex flex-col gap-5 overflow-y-auto max-h-[90vh]">
+          <div className="w-full max-w-2xl p-8 rounded-2xl glass-modal flex flex-col gap-5 overflow-y-auto max-h-[90vh] no-scrollbar">
             <div className="flex justify-between items-center">
               <h4 className="font-display font-bold text-xl text-white">File Civic Grievance</h4>
               <button onClick={() => setShowAddForm(false)} className="text-slate-400 hover:text-slate-200">

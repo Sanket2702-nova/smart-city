@@ -27,7 +27,7 @@ export default function ComplaintDetailModal({ user, complaint, departments, ass
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-md">
-      <div className="w-full max-w-3xl p-8 rounded-2xl glass-modal flex flex-col gap-6 overflow-y-auto max-h-[90vh]">
+      <div className="w-full max-w-3xl p-8 rounded-2xl glass-modal flex flex-col gap-6 overflow-y-auto max-h-[90vh] no-scrollbar">
         <div className="flex justify-between items-start gap-4">
           <div>
             <span className="text-[10px] text-orange-450 font-bold uppercase tracking-wider capitalize">{complaint.category} Grievance Details</span>
