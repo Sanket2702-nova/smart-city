@@ -96,9 +96,18 @@ export default function App() {
       );
       setApiError('');
     } catch (err) {
+      if (err.status === 401) {
+        setUser(null);
+        setToken('');
+        setComplaints([]);
+        setDepartments([]);
+        setApiError('');
+        setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
+        return;
+      }
       setApiError(err.message);
     }
-  }, []);
+  }, [portalRole]);
 
   useEffect(() => {
     if (token) {
@@ -285,7 +294,19 @@ export default function App() {
               resolveComplaint={resolveComplaint}
             />
           )}
-          {activeTab === 'ai-chatbot' && <AIChatbot token={token} />}
+          {activeTab === 'ai-chatbot' && (
+            <AIChatbot
+              token={token}
+              onUnauthorized={() => {
+                setUser(null);
+                setToken('');
+                setComplaints([]);
+                setDepartments([]);
+                setApiError('');
+                setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
+              }}
+            />
+          )}
           {activeTab === 'sos' && <SOSModule user={user} />}
           {activeTab === 'map' && <MapModule complaints={complaints} />}
         </div>

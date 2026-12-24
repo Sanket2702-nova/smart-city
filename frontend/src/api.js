@@ -20,7 +20,9 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
 
   if (!res.ok) {
     const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
-    throw new Error(firstError || data.message || `Request failed (${res.status})`);
+    const error = new Error(firstError || data.message || `Request failed (${res.status})`);
+    error.status = res.status;
+    throw error;
   }
 
   return data;

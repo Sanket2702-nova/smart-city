@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Send } from 'lucide-react';
 import { apiRequest } from '../api';
 
-export default function AIChatbot({ token }) {
+export default function AIChatbot({ token, onUnauthorized }) {
   const [messages, setMessages] = useState([
     { sender: 'ai', text: 'Hello! I am the Mumbai Smart City AI Copilot. I can assist you with reporting civic issues, checking complaint status, or explaining Municipal SLAs. What can I do for you today?' }
   ]);
@@ -42,6 +42,10 @@ export default function AIChatbot({ token }) {
         },
       ]);
     } catch (err) {
+      if (err.status === 401 && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         {
