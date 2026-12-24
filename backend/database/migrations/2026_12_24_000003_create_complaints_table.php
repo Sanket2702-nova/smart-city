@@ -18,12 +18,12 @@ return new class extends Migration
             $table->string('location_address');
             $table->decimal('location_latitude', 10, 7);
             $table->decimal('location_longitude', 10, 7);
-            $table->string('image_url')->nullable();
+            $table->longText('image_url')->nullable();
             $table->foreignId('citizen_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('officer_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('department_id')->nullable()->constrained('departments')->nullOnDelete();
             $table->text('completion_notes')->nullable();
-            $table->string('completion_image_url')->nullable();
+            $table->longText('completion_image_url')->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->timestamps();
         });

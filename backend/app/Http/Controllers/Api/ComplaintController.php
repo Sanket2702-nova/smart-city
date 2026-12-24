@@ -48,7 +48,7 @@ class ComplaintController extends Controller
             'location.address' => ['required', 'string'],
             'location.latitude' => ['required', 'numeric'],
             'location.longitude' => ['required', 'numeric'],
-            'imageUrl' => ['nullable', 'string', 'max:2048'],
+            'imageUrl' => ['nullable', 'string'],
         ]);
 
         $dept = Department::where('name', $validated['category'])->first();
@@ -108,7 +108,7 @@ class ComplaintController extends Controller
         $validated = $request->validate([
             'status' => ['sometimes', 'string', 'in:pending,assigned,in-progress,resolved'],
             'completionNotes' => ['nullable', 'string'],
-            'completionImageUrl' => ['nullable', 'string', 'max:2048'],
+            'completionImageUrl' => ['nullable', 'string'],
         ]);
 
         if (isset($validated['status'])) {

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { FileSpreadsheet, Plus, X, Sparkles, MapPin } from 'lucide-react';
+import { FileSpreadsheet, Plus, X, Sparkles, MapPin, Camera, Trash2 } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
 import LocationPicker from '../components/LocationPicker';
 
@@ -15,9 +15,75 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
   const [lat, setLat] = useState(19.076);
   const [lng, setLng] = useState(72.877);
   const [imageUrl, setImageUrl] = useState('');
+  const [stampLocation, setStampLocation] = useState(true);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const fileInputRef = useRef(null);
 
   const [aiSuggestion, setAiSuggestion] = useState(null);
   const typingTimer = useRef(null);
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please select a valid image file (JPG, PNG, or WebP).');
+      return;
+    }
+
+    setPhotoError('');
+    setIsProcessingPhoto(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1024;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        if (stampLocation) {
+          const barHeight = Math.max(46, Math.round(height * 0.1));
+          ctx.fillStyle = 'rgba(10, 15, 12, 0.72)';
+          ctx.fillRect(0, height - barHeight, width, barHeight);
+
+          const fontSize = Math.max(12, Math.round(width * 0.018));
+          const locText = address?.trim()
+            ? address.trim().slice(0, 72)
+            : `Pinned location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+          const timeText = new Date().toLocaleString();
+
+          ctx.fillStyle = '#fb923c';
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          ctx.fillText(`Location: ${locText}`, 14, height - barHeight + fontSize + 8);
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = `${Math.max(11, fontSize - 2)}px sans-serif`;
+          ctx.fillText(`Captured: ${timeText}`, 14, height - 10);
+        }
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        setImageUrl(dataUrl);
+        setIsProcessingPhoto(false);
+      };
+      img.onerror = () => {
+        setPhotoError('Could not read the selected image.');
+        setIsProcessingPhoto(false);
+      };
+      img.src = reader.result;
+    };
+    reader.onerror = () => {
+      setPhotoError('Could not load the selected file.');
+      setIsProcessingPhoto(false);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleDescChange = (e) => {
     const text = e.target.value;
@@ -208,13 +274,68 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
                 }}
               />
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Photo Evidence URL (Mock Image)</label>
-                <input 
-                  type="text" value={imageUrl} onChange={e => setImageUrl(e.target.value)}
-                  placeholder="Optional: URL of photo evidence"
-                  className="w-full py-2.5 px-4 rounded-xl glass-input text-sm"
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider">
+                    Photo Evidence
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={stampLocation}
+                      onChange={(e) => setStampLocation(e.target.checked)}
+                      className="rounded accent-orange-500"
+                    />
+                    Stamp location &amp; time
+                  </label>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
                 />
+
+                {imageUrl ? (
+                  <div className="relative rounded-xl overflow-hidden border border-white/10 bg-black/30">
+                    <img src={imageUrl} alt="Evidence preview" className="w-full max-h-56 object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageUrl('');
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/70 hover:bg-red-600/90 text-white transition-colors"
+                      title="Remove photo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isProcessingPhoto}
+                      className="py-3 px-4 rounded-xl bg-white/[0.04] hover:bg-orange-500/15 border border-dashed border-white/20 hover:border-orange-500/50 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+                    >
+                      <Camera className="w-4 h-4 text-orange-400" />
+                      {isProcessingPhoto ? 'Processing...' : 'Upload / Take Photo'}
+                    </button>
+                    <input
+                      type="text"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      placeholder="Or paste image URL (optional)"
+                      className="w-full py-2.5 px-4 rounded-xl glass-input text-xs"
+                    />
+                  </div>
+                )}
+
+                {photoError && <p className="text-xs text-amber-300">{photoError}</p>}
               </div>
 
               <div className="pt-4 border-t border-white/5 flex justify-end gap-3">
