@@ -29,6 +29,15 @@ function normalizeComplaint(c) {
 }
 
 export default function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
+  const portalRole =
+    normalizedPath === '/admin'
+      ? 'admin'
+      : normalizedPath === '/officer'
+      ? 'officer'
+      : 'citizen';
+
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('sc_user');
     return saved ? JSON.parse(saved) : null;
@@ -38,9 +47,20 @@ export default function App() {
   const [departments, setDepartments] = useState([]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [authMode, setAuthMode] = useState('landing');
+  const [authMode, setAuthMode] = useState(() => (portalRole === 'citizen' ? 'landing' : 'login'));
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [apiError, setApiError] = useState('');
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextPath = window.location.pathname;
+      setPathname(nextPath);
+      const nextNormalized = nextPath.replace(/\/+$/, '').toLowerCase();
+      setAuthMode(nextNormalized === '/admin' || nextNormalized === '/officer' ? 'login' : 'landing');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     if (user && token) {
@@ -85,6 +105,26 @@ export default function App() {
         method: 'POST',
         body: { email, password },
       });
+      const accountRole = data.user?.role;
+      if (accountRole !== portalRole) {
+        apiRequest('/auth/logout', { method: 'POST', token: data.token }).catch(() => {});
+        const targetUrl =
+          accountRole === 'admin'
+            ? '/admin'
+            : accountRole === 'officer'
+            ? '/officer'
+            : '/';
+        const portalLabel =
+          portalRole === 'admin'
+            ? 'administrator'
+            : portalRole === 'officer'
+            ? 'officer'
+            : 'citizen';
+        const msg = `This portal is restricted to ${portalLabel} accounts. Please use ${targetUrl}.`;
+        setApiError(msg);
+        alert(msg);
+        return;
+      }
       setUser(data.user);
       setToken(data.token);
       setActiveTab('dashboard');
@@ -122,7 +162,7 @@ export default function App() {
     setToken('');
     setComplaints([]);
     setDepartments([]);
-    setAuthMode('landing');
+    setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
   };
 
   const addComplaint = async (newComplaint) => {
@@ -174,7 +214,9 @@ export default function App() {
     }
   };
 
-  if (!user) {
+  const canAccessCurrentPortal = Boolean(user) && user.role === portalRole;
+
+  if (!canAccessCurrentPortal) {
     return (
       <div className="min-h-screen bg-[#141C19] bg-grid text-slate-100 flex flex-col justify-between relative overflow-hidden z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-gradient-to-br from-orange-500/45 to-transparent blur-[70px] pointer-events-none z-0 animate-liquid" />
@@ -182,11 +224,12 @@ export default function App() {
         <div className="absolute top-[20%] right-[10%] w-[40%] h-[40%] bg-amber-400/30 blur-[60px] pointer-events-none z-0 animate-liquid-fast" />
 
         <div className="relative z-10 flex-1 flex flex-col justify-center items-center">
-          {authMode === 'landing' ? (
+          {portalRole === 'citizen' && authMode === 'landing' ? (
             <LandingPage onEnter={(mode) => setAuthMode(mode)} />
           ) : (
             <AuthForm
-              mode={authMode}
+              mode={portalRole === 'citizen' ? authMode : 'login'}
+              portalRole={portalRole}
               onSwitch={(mode) => setAuthMode(mode)}
               onLogin={handleLogin}
               onRegister={handleRegister}

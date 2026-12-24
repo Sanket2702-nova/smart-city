@@ -1,43 +1,154 @@
-import React, { useEffect, useState } from 'react';
-import { FileText, Clock, UserCheck, CheckCircle2, CloudSun, Wind } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  FileText,
+  Clock,
+  UserCheck,
+  CheckCircle2,
+  CloudSun,
+  Wind,
+  Activity,
+  BarChart3,
+  PieChart as PieChartIcon,
+  Flame,
+} from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+  LabelList,
+} from 'recharts';
 
 const DEFAULT_COORDS = { latitude: 19.076, longitude: 72.8777, city: 'Mumbai' };
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const title = label || payload[0].name;
-    return (
-      <div className="p-3.5 rounded-xl glass border border-white/10 shadow-2xl flex flex-col gap-1 text-xs">
-        <p className="font-semibold text-white uppercase tracking-wider">{title}</p>
-        <p className="text-orange-400 font-bold text-sm">Grievances: <span className="text-white">{payload[0].value}</span></p>
-      </div>
-    );
-  }
-  return null;
+const CATEGORY_PALETTE = [
+  { id: 'cat0', start: '#FB923C', end: '#EA580C', glow: '#F97316' },
+  { id: 'cat1', start: '#34D399', end: '#059669', glow: '#10B981' },
+  { id: 'cat2', start: '#60A5FA', end: '#2563EB', glow: '#3B82F6' },
+  { id: 'cat3', start: '#FBBF24', end: '#D97706', glow: '#F59E0B' },
+  { id: 'cat4', start: '#A78BFA', end: '#7C3AED', glow: '#8B5CF6' },
+  { id: 'cat5', start: '#F472B6', end: '#DB2777', glow: '#EC4899' },
+];
+
+const PRIORITY_STYLES = {
+  critical: { label: 'Critical', bar: 'from-rose-500 to-red-600', text: 'text-rose-400', dot: 'bg-rose-500' },
+  high: { label: 'High', bar: 'from-orange-400 to-orange-600', text: 'text-orange-400', dot: 'bg-orange-500' },
+  medium: { label: 'Medium', bar: 'from-amber-300 to-amber-500', text: 'text-amber-400', dot: 'bg-amber-400' },
+  low: { label: 'Low', bar: 'from-emerald-400 to-emerald-600', text: 'text-emerald-400', dot: 'bg-emerald-400' },
 };
 
-export default function DashboardOverview({ user, complaints, departments }) {
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload || !payload.length) return null;
+  const title = label || payload[0].name;
+  return (
+    <div className="p-3.5 rounded-xl bg-[#0F1714]/95 backdrop-blur-xl border border-white/15 shadow-2xl min-w-[160px] text-xs space-y-2">
+      <p className="font-display font-semibold text-white uppercase tracking-wider border-b border-white/10 pb-1.5">
+        {title}
+      </p>
+      <div className="space-y-1">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-slate-300">
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: entry.color || entry.payload?.swatch || '#FB923C' }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-bold text-white tabular-nums">{entry.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default function DashboardOverview({ user, complaints }) {
+  const [barView, setBarView] = useState('stacked');
+  const [activePieIndex, setActivePieIndex] = useState(null);
+
   const total = complaints.length;
   const pending = complaints.filter(c => c.status === 'pending').length;
   const assigned = complaints.filter(c => c.status === 'assigned').length;
   const resolved = complaints.filter(c => c.status === 'resolved').length;
+  const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : 0;
 
-  const categoryStats = complaints.reduce((acc, c) => {
-    acc[c.category] = (acc[c.category] || 0) + 1;
-    return acc;
-  }, {});
+  const barData = useMemo(() => {
+    const grouped = complaints.reduce((acc, c) => {
+      const key = (c.category || 'other').toUpperCase();
+      if (!acc[key]) {
+        acc[key] = { category: key, Count: 0, Pending: 0, Assigned: 0, Resolved: 0 };
+      }
+      acc[key].Count += 1;
+      if (c.status === 'resolved') acc[key].Resolved += 1;
+      else if (c.status === 'assigned') acc[key].Assigned += 1;
+      else acc[key].Pending += 1;
+      return acc;
+    }, {});
+    return Object.values(grouped).sort((a, b) => b.Count - a.Count);
+  }, [complaints]);
 
-  const barData = Object.keys(categoryStats).map(cat => ({
-    category: cat.toUpperCase(),
-    Count: categoryStats[cat]
-  }));
+  const pieData = useMemo(
+    () => [
+      { name: 'Resolved', value: resolved, color: 'url(#pieResolved)', swatch: '#10B981', text: 'text-emerald-400', dot: 'bg-emerald-400' },
+      { name: 'Assigned', value: assigned, color: 'url(#pieAssigned)', swatch: '#F59E0B', text: 'text-amber-400', dot: 'bg-amber-400' },
+      { name: 'Pending', value: pending, color: 'url(#piePending)', swatch: '#64748B', text: 'text-slate-300', dot: 'bg-slate-400' },
+    ],
+    [pending, assigned, resolved]
+  );
 
-  const pieData = [
-    { name: 'Pending', value: pending, color: '#64748B' },
-    { name: 'Assigned', value: assigned, color: '#F59E0B' },
-    { name: 'Resolved', value: resolved, color: '#10B981' }
-  ].filter(i => i.value > 0);
+  const activePieSlices = pieData.filter(i => i.value > 0);
+  const focusedSlice = activePieIndex !== null ? activePieSlices[activePieIndex] : null;
+
+  const trendData = useMemo(() => {
+    const byDay = {};
+    complaints.forEach(c => {
+      if (!c.createdAt) return;
+      const d = new Date(c.createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const iso = d.toISOString().slice(0, 10);
+      if (!byDay[iso]) {
+        byDay[iso] = {
+          iso,
+          date: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          Reported: 0,
+          Resolved: 0,
+        };
+      }
+      byDay[iso].Reported += 1;
+      if (c.status === 'resolved') byDay[iso].Resolved += 1;
+    });
+    const sorted = Object.values(byDay).sort((a, b) => a.iso.localeCompare(b.iso));
+    if (sorted.length === 1) {
+      return [
+        { date: 'Prev', Reported: 0, Resolved: 0 },
+        sorted[0],
+      ];
+    }
+    return sorted;
+  }, [complaints]);
+
+  const priorityData = useMemo(() => {
+    const counts = { critical: 0, high: 0, medium: 0, low: 0 };
+    complaints.forEach(c => {
+      const p = (c.priority || 'low').toLowerCase();
+      if (counts[p] !== undefined) counts[p] += 1;
+    });
+    return Object.entries(counts).map(([key, count]) => ({
+      key,
+      ...PRIORITY_STYLES[key],
+      count,
+      pct: total > 0 ? Math.round((count / total) * 100) : 0,
+    }));
+  }, [complaints, total]);
 
   const [weatherFeed, setWeatherFeed] = useState({
     city: DEFAULT_COORDS.city,
@@ -126,64 +237,339 @@ export default function DashboardOverview({ user, complaints, departments }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="p-6 rounded-2xl glass-dark lg:col-span-2 flex flex-col gap-4">
-          <h4 className="font-display font-semibold text-white text-lg">Grievances by Department Category</h4>
-          <div className="h-64 w-full">
+        <div className="p-6 rounded-2xl glass-dark lg:col-span-2 flex flex-col gap-4 border border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-orange-500/15 border border-orange-500/25 text-orange-400">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="font-display font-semibold text-white text-lg leading-tight">
+                  Grievances by Department Category
+                </h4>
+                <p className="text-xs text-slate-400">
+                  {barView === 'stacked' ? 'Status breakdown per department' : 'Total ticket volume per category'}
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex p-1 rounded-xl bg-black/30 border border-white/10 text-xs font-semibold">
+              <button
+                onClick={() => setBarView('stacked')}
+                className={`px-3 py-1 rounded-lg transition-all ${
+                  barView === 'stacked'
+                    ? 'bg-orange-500/90 text-white shadow-lg shadow-orange-500/25'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Stacked
+              </button>
+              <button
+                onClick={() => setBarView('volume')}
+                className={`px-3 py-1 rounded-lg transition-all ${
+                  barView === 'volume'
+                    ? 'bg-orange-500/90 text-white shadow-lg shadow-orange-500/25'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Volume
+              </button>
+            </div>
+          </div>
+
+          <div className="h-72 w-full">
             {barData.length > 0 ? (
-               <ResponsiveContainer width="100%" height="100%">
-                 <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                   <defs>
-                     <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                       <stop offset="0%" stopColor="#FB923C" stopOpacity={0.9}/>
-                       <stop offset="100%" stopColor="#EA580C" stopOpacity={0.25}/>
-                     </linearGradient>
-                     <filter id="barGlow" x="-20%" y="-20%" width="140%" height="140%">
-                       <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#EA580C" floodOpacity="0.45" />
-                     </filter>
-                   </defs>
-                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.05)" vertical={false} />
-                   <XAxis dataKey="category" stroke="#cbd5e1" fontSize={10} axisLine={false} tickLine={false} tick={{ fill: '#cbd5e1' }} />
-                   <YAxis stroke="#cbd5e1" fontSize={10} axisLine={false} tickLine={false} tick={{ fill: '#cbd5e1' }} />
-                   <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.03)', radius: 6 }} />
-                   <Bar dataKey="Count" fill="url(#barGradient)" filter="url(#barGlow)" radius={[6, 6, 0, 0]} barSize={26} />
-                 </BarChart>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} margin={{ top: 18, right: 12, left: -18, bottom: 2 }} barCategoryGap="24%">
+                  <defs>
+                    {CATEGORY_PALETTE.map((c) => (
+                      <linearGradient key={c.id} id={c.id} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={c.start} stopOpacity={1} />
+                        <stop offset="100%" stopColor={c.end} stopOpacity={0.35} />
+                      </linearGradient>
+                    ))}
+                    <linearGradient id="stackPending" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#94A3B8" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#475569" stopOpacity={0.65} />
+                    </linearGradient>
+                    <linearGradient id="stackAssigned" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FBBF24" stopOpacity={0.98} />
+                      <stop offset="100%" stopColor="#EA580C" stopOpacity={0.7} />
+                    </linearGradient>
+                    <linearGradient id="stackResolved" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#34D399" stopOpacity={0.98} />
+                      <stop offset="100%" stopColor="#059669" stopOpacity={0.7} />
+                    </linearGradient>
+                    <filter id="barGlow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#F97316" floodOpacity="0.32" />
+                    </filter>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.06)" vertical={false} />
+                  <XAxis
+                    dataKey="category"
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    fontWeight={600}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#cbd5e1' }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#94a3b8' }}
+                  />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255, 255, 255, 0.04)', radius: 10 }} />
+
+                  {barView === 'stacked' ? (
+                    <>
+                      <Bar dataKey="Pending" stackId="a" fill="url(#stackPending)" maxBarSize={42} radius={[0, 0, 6, 6]} />
+                      <Bar dataKey="Assigned" stackId="a" fill="url(#stackAssigned)" maxBarSize={42} />
+                      <Bar dataKey="Resolved" stackId="a" fill="url(#stackResolved)" maxBarSize={42} radius={[8, 8, 0, 0]} />
+                    </>
+                  ) : (
+                    <Bar
+                      dataKey="Count"
+                      maxBarSize={46}
+                      radius={[10, 10, 4, 4]}
+                      filter="url(#barGlow)"
+                      background={{ fill: 'rgba(255,255,255,0.03)', radius: 10 }}
+                    >
+                      {barData.map((_, idx) => (
+                        <Cell key={`bar-${idx}`} fill={`url(#${CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length].id})`} />
+                      ))}
+                      <LabelList dataKey="Count" position="top" fill="#f8fafc" fontSize={11} fontWeight={700} />
+                    </Bar>
+                  )}
+                </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-slate-450 text-sm">No issues registered for charting.</div>
+              <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+                No issues registered for charting.
+              </div>
+            )}
+          </div>
+
+          {barView === 'stacked' && barData.length > 0 && (
+            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-300 border-t border-white/5">
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" />Resolved</span>
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />Assigned</span>
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-slate-400" />Pending</span>
+            </div>
+          )}
+        </div>
+
+        <div className="p-6 rounded-2xl glass-dark flex flex-col gap-4 border border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400">
+              <PieChartIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="font-display font-semibold text-white text-lg leading-tight">Resolution Status</h4>
+              <p className="text-xs text-slate-400">Hover a slice to inspect share</p>
+            </div>
+          </div>
+
+          <div className="relative h-56 w-full flex items-center justify-center">
+            {activePieSlices.length > 0 ? (
+              <>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <defs>
+                      <linearGradient id="pieResolved" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#34D399" />
+                        <stop offset="100%" stopColor="#059669" />
+                      </linearGradient>
+                      <linearGradient id="pieAssigned" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#FBBF24" />
+                        <stop offset="100%" stopColor="#EA580C" />
+                      </linearGradient>
+                      <linearGradient id="piePending" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#94A3B8" />
+                        <stop offset="100%" stopColor="#475569" />
+                      </linearGradient>
+                      <filter id="donutGlow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#10B981" floodOpacity="0.25" />
+                      </filter>
+                    </defs>
+                    <Pie
+                      data={activePieSlices}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={64}
+                      outerRadius={88}
+                      paddingAngle={5}
+                      cornerRadius={8}
+                      stroke="rgba(15,23,20,0.9)"
+                      strokeWidth={2}
+                      dataKey="value"
+                      filter="url(#donutGlow)"
+                      onMouseEnter={(_, idx) => setActivePieIndex(idx)}
+                      onMouseLeave={() => setActivePieIndex(null)}
+                    >
+                      {activePieSlices.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.color}
+                          opacity={activePieIndex === null || activePieIndex === index ? 1 : 0.45}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<CustomTooltip />} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-3xl font-display font-extrabold text-white leading-none tabular-nums">
+                    {focusedSlice
+                      ? `${total > 0 ? Math.round((focusedSlice.value / total) * 100) : 0}%`
+                      : `${resolutionRate}%`}
+                  </span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mt-1">
+                    {focusedSlice ? `${focusedSlice.name} (${focusedSlice.value})` : 'Resolved Rate'}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="text-slate-400 text-sm">No active statuses.</div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {pieData.map((item) => {
+              const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+              return (
+                <div
+                  key={item.name}
+                  className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-center"
+                >
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                    <span className={`w-2 h-2 rounded-full ${item.dot}`} />
+                    {item.name}
+                  </div>
+                  <div className={`text-sm font-bold mt-0.5 tabular-nums ${item.text}`}>
+                    {item.value} <span className="text-[10px] font-medium text-slate-400">({pct}%)</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="p-6 rounded-2xl glass-dark lg:col-span-2 flex flex-col gap-4 border border-white/10">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-500/25 text-sky-400">
+                <Activity className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="font-display font-semibold text-white text-lg leading-tight">
+                  Intake vs. Resolution Trend
+                </h4>
+                <p className="text-xs text-slate-400">Daily reported grievances compared with resolved tickets</p>
+              </div>
+            </div>
+            <div className="hidden sm:flex items-center gap-4 text-xs text-slate-300">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-400" />Reported</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />Resolved</span>
+            </div>
+          </div>
+
+          <div className="h-56 w-full">
+            {trendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={trendData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="areaReported" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#FB923C" stopOpacity={0.55} />
+                      <stop offset="95%" stopColor="#FB923C" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="areaResolved" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#34D399" stopOpacity={0.5} />
+                      <stop offset="95%" stopColor="#34D399" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.06)" vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#cbd5e1' }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#94a3b8' }}
+                  />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="Reported"
+                    stroke="#FB923C"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#areaReported)"
+                    activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: '#F97316' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="Resolved"
+                    stroke="#34D399"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#areaResolved)"
+                    activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: '#10B981' }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+                Not enough trend data yet.
+              </div>
             )}
           </div>
         </div>
 
-        <div className="p-6 rounded-2xl glass-dark flex flex-col gap-4">
-          <h4 className="font-display font-semibold text-white text-lg">Resolution Status Share</h4>
-          <div className="h-48 w-full flex items-center justify-center">
-            {pieData.length > 0 ? (
-               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="text-slate-450 text-sm">No active statuses.</div>
-            )}
+        <div className="p-6 rounded-2xl glass-dark flex flex-col gap-4 border border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-400">
+              <Flame className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="font-display font-semibold text-white text-lg leading-tight">Priority Breakdown</h4>
+              <p className="text-xs text-slate-400">Urgency mix across all tickets</p>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center text-xs text-slate-200 mt-2">
-            <div><span className="inline-block w-2.5 h-2.5 rounded-full bg-slate-400 mr-1.5"></span>Pending</div>
-            <div><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1.5"></span>Assigned</div>
-            <div><span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 mr-1.5"></span>Resolved</div>
+
+          <div className="flex-1 flex flex-col justify-center gap-4">
+            {priorityData.map((p) => (
+              <div key={p.key} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-2 font-semibold text-slate-200">
+                    <span className={`w-2 h-2 rounded-full ${p.dot}`} />
+                    {p.label}
+                  </span>
+                  <span className={`font-bold tabular-nums ${p.text}`}>
+                    {p.count} <span className="text-slate-400 font-medium">({p.pct}%)</span>
+                  </span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-white/[0.06] overflow-hidden border border-white/5">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${p.bar} transition-all duration-700`}
+                    style={{ width: `${Math.max(p.pct, p.count > 0 ? 6 : 0)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
