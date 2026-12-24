@@ -88,15 +88,23 @@ class AiController extends Controller
             }
         }
 
-        $input = strtolower($message);
-        $reply = 'I am the Smart City AI assistant. I can help you report garbage, water blockages, or potholes, or show SLA response timelines. What would you like to resolve?';
+        $input = strtolower(trim($message));
+        $reply = 'I am the Smart City AI assistant. I can help you report garbage, water blockages, street lights, or potholes, or show SLA response timelines. What would you like to resolve?';
 
-        if (str_contains($input, 'pothole') || str_contains($input, 'road')) {
+        if (preg_match('/^(hi|hello|hey|namaste|good\s+(morning|afternoon|evening))\b/', $input)) {
+            $reply = 'Hello! How can I help you today? You can ask about filing a complaint, checking resolution timelines (SLAs), or using Emergency SOS.';
+        } elseif (str_contains($input, 'thank')) {
+            $reply = "You're welcome! Let me know if you need help with any other civic issue.";
+        } elseif (str_contains($input, 'pothole') || str_contains($input, 'road')) {
             $reply = 'Pothole complaints are assigned to the Roads & Highway department. The standard SLA resolution time is 48 hours after validation.';
-        } elseif (str_contains($input, 'garbage') || str_contains($input, 'trash') || str_contains($input, 'smell')) {
+        } elseif (str_contains($input, 'light') || str_contains($input, 'lamp')) {
+            $reply = 'Street lighting faults are assigned to the Street Lighting cell. Standard repair SLA is 24 to 48 hours after verification.';
+        } elseif (str_contains($input, 'garbage') || str_contains($input, 'trash') || str_contains($input, 'waste') || str_contains($input, 'smell')) {
             $reply = 'Sanitation grievances are routed directly to the Ward Waste Officer. Cleanups usually happen within 24 hours of dispatch.';
-        } elseif (str_contains($input, 'water') || str_contains($input, 'sewage') || str_contains($input, 'drain')) {
-            $reply = 'Water leakage and clogged sewage pipelines receive critical prioritization. Emergency plumbing teams dispatch within 12 hours.';
+        } elseif (str_contains($input, 'water') || str_contains($input, 'sewage') || str_contains($input, 'drain') || str_contains($input, 'leak')) {
+            $reply = 'Water leakage and clogged sewage pipelines receive high prioritization. Emergency plumbing teams dispatch within 12 hours.';
+        } elseif (str_contains($input, 'traffic') || str_contains($input, 'signal') || str_contains($input, 'parking')) {
+            $reply = 'Traffic signal and illegal parking issues are routed to the Traffic & Parking cell for ward-level enforcement.';
         } elseif (str_contains($input, 'emergency') || str_contains($input, 'accident') || str_contains($input, 'sos')) {
             $reply = 'If there is an active emergency, please click the SOS button in the emergency panel to alert the Ambulance, Police, or Fire dispatch team immediately.';
         }

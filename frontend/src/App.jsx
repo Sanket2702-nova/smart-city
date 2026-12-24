@@ -285,7 +285,7 @@ export default function App() {
               resolveComplaint={resolveComplaint}
             />
           )}
-          {activeTab === 'ai-chatbot' && <AIChatbot />}
+          {activeTab === 'ai-chatbot' && <AIChatbot token={token} />}
           {activeTab === 'sos' && <SOSModule user={user} />}
           {activeTab === 'map' && <MapModule complaints={complaints} />}
         </div>
