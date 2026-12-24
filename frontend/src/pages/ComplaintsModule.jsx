@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { FileSpreadsheet, Plus, X, Sparkles, MapPin } from 'lucide-react';
 import ComplaintDetailModal from '../components/ComplaintDetailModal';
+import LocationPicker from '../components/LocationPicker';
 
 export default function ComplaintsModule({ user, complaints, departments, addComplaint, assignComplaint, resolveComplaint }) {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -196,31 +197,16 @@ export default function ComplaintsModule({ user, complaints, departments, addCom
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Incident Location Address</label>
-                <input 
-                  type="text" required value={address} onChange={e => setAddress(e.target.value)}
-                  placeholder="e.g. S.V Road, near station crossing, Mumbai"
-                  className="w-full py-2.5 px-4 rounded-xl glass-input text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Latitude Coordinate</label>
-                  <input 
-                    type="number" step="any" required value={lat} onChange={e => setLat(parseFloat(e.target.value))}
-                    className="w-full py-2 px-3 rounded-xl glass-input text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Longitude Coordinate</label>
-                  <input 
-                    type="number" step="any" required value={lng} onChange={e => setLng(parseFloat(e.target.value))}
-                    className="w-full py-2 px-3 rounded-xl glass-input text-xs"
-                  />
-                </div>
-              </div>
+              <LocationPicker
+                address={address}
+                lat={lat}
+                lng={lng}
+                onChange={({ address: nextAddress, lat: nextLat, lng: nextLng }) => {
+                  setAddress(nextAddress);
+                  setLat(nextLat);
+                  setLng(nextLng);
+                }}
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-350 uppercase tracking-wider mb-1.5">Photo Evidence URL (Mock Image)</label>
