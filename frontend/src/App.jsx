@@ -28,15 +28,24 @@ function normalizeComplaint(c) {
   };
 }
 
+const normalizePath = (p) => (p || '').trim().replace(/\/+$/, '').toLowerCase();
+const ADMIN_PATH = normalizePath(
+  import.meta.env.VITE_ADMIN_PATH || (import.meta.env.DEV ? '/admin' : '')
+);
+const OFFICER_PATH = normalizePath(
+  import.meta.env.VITE_OFFICER_PATH || (import.meta.env.DEV ? '/officer' : '')
+);
+
+function getPortalRole(pathname) {
+  const normalized = normalizePath(pathname);
+  if (ADMIN_PATH && normalized === ADMIN_PATH) return 'admin';
+  if (OFFICER_PATH && normalized === OFFICER_PATH) return 'officer';
+  return 'citizen';
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
-  const normalizedPath = pathname.replace(/\/+$/, '').toLowerCase();
-  const portalRole =
-    normalizedPath === '/admin'
-      ? 'admin'
-      : normalizedPath === '/officer'
-      ? 'officer'
-      : 'citizen';
+  const portalRole = getPortalRole(pathname);
 
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('sc_user');
@@ -55,8 +64,7 @@ export default function App() {
     const handlePopState = () => {
       const nextPath = window.location.pathname;
       setPathname(nextPath);
-      const nextNormalized = nextPath.replace(/\/+$/, '').toLowerCase();
-      setAuthMode(nextNormalized === '/admin' || nextNormalized === '/officer' ? 'login' : 'landing');
+      setAuthMode(getPortalRole(nextPath) === 'citizen' ? 'landing' : 'login');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -108,19 +116,13 @@ export default function App() {
       const accountRole = data.user?.role;
       if (accountRole !== portalRole) {
         apiRequest('/auth/logout', { method: 'POST', token: data.token }).catch(() => {});
-        const targetUrl =
-          accountRole === 'admin'
-            ? '/admin'
-            : accountRole === 'officer'
-            ? '/officer'
-            : '/';
         const portalLabel =
           portalRole === 'admin'
             ? 'administrator'
             : portalRole === 'officer'
             ? 'officer'
             : 'citizen';
-        const msg = `This portal is restricted to ${portalLabel} accounts. Please use ${targetUrl}.`;
+        const msg = `This portal is restricted to ${portalLabel} accounts.`;
         setApiError(msg);
         alert(msg);
         return;

@@ -97,7 +97,7 @@ export default function AuthForm({ mode, portalRole = 'citizen', onSwitch, onLog
           </button>
         </form>
 
-        {mode === 'login' && (
+        {mode === 'login' && (isCitizenPortal || import.meta.env.DEV) && (
           <div className="border-t border-white/5 pt-4 space-y-2">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block text-center">Fast Demo Access Account</span>
             {isAdminPortal ? (
