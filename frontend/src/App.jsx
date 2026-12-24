@@ -43,15 +43,30 @@ function getPortalRole(pathname) {
   return 'citizen';
 }
 
+const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+
+function isSessionExpired() {
+  const lastActive = Number(localStorage.getItem('sc_last_active') || 0);
+  return !lastActive || Date.now() - lastActive > SESSION_TIMEOUT_MS;
+}
+
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const portalRole = getPortalRole(pathname);
 
   const [user, setUser] = useState(() => {
+    if (isSessionExpired()) {
+      localStorage.removeItem('sc_user');
+      localStorage.removeItem('sc_token');
+      localStorage.removeItem('sc_last_active');
+      return null;
+    }
     const saved = localStorage.getItem('sc_user');
     return saved ? JSON.parse(saved) : null;
   });
-  const [token, setToken] = useState(() => localStorage.getItem('sc_token') || '');
+  const [token, setToken] = useState(() =>
+    isSessionExpired() ? '' : localStorage.getItem('sc_token') || ''
+  );
   const [complaints, setComplaints] = useState([]);
   const [departments, setDepartments] = useState([]);
 
@@ -74,11 +89,47 @@ export default function App() {
     if (user && token) {
       localStorage.setItem('sc_user', JSON.stringify(user));
       localStorage.setItem('sc_token', token);
+      if (!localStorage.getItem('sc_last_active')) {
+        localStorage.setItem('sc_last_active', String(Date.now()));
+      }
     } else {
       localStorage.removeItem('sc_user');
       localStorage.removeItem('sc_token');
+      localStorage.removeItem('sc_last_active');
     }
   }, [user, token]);
+
+  useEffect(() => {
+    if (!user || !token) return;
+
+    let lastWrite = Date.now();
+    const touchActivity = () => {
+      const now = Date.now();
+      if (now - lastWrite > 10000) {
+        lastWrite = now;
+        localStorage.setItem('sc_last_active', String(now));
+      }
+    };
+
+    const events = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, touchActivity, { passive: true }));
+
+    const timer = setInterval(() => {
+      if (isSessionExpired()) {
+        setUser(null);
+        setToken('');
+        setComplaints([]);
+        setDepartments([]);
+        setApiError('');
+        setAuthMode(portalRole === 'citizen' ? 'landing' : 'login');
+      }
+    }, 30000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, touchActivity));
+      clearInterval(timer);
+    };
+  }, [user, token, portalRole]);
 
   const loadData = useCallback(async (activeToken) => {
     if (!activeToken) return;
@@ -136,6 +187,7 @@ export default function App() {
         alert(msg);
         return;
       }
+      localStorage.setItem('sc_last_active', String(Date.now()));
       setUser(data.user);
       setToken(data.token);
       setActiveTab('dashboard');
@@ -152,6 +204,7 @@ export default function App() {
         method: 'POST',
         body: { name, email, password, role: role || 'citizen', phone: phone || '' },
       });
+      localStorage.setItem('sc_last_active', String(Date.now()));
       setUser(data.user);
       setToken(data.token);
       setActiveTab('dashboard');
