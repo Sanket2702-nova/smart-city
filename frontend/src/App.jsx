@@ -297,6 +297,7 @@ export default function App() {
           {activeTab === 'ai-chatbot' && (
             <AIChatbot
               token={token}
+              onCreateComplaint={addComplaint}
               onUnauthorized={() => {
                 setUser(null);
                 setToken('');
