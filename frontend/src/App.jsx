@@ -266,7 +266,7 @@ export default function App() {
           setIsSidebarOpen={setIsSidebarOpen}
         />
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className={`flex-1 p-6 ${activeTab === 'ai-chatbot' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto space-y-6'}`}>
           {apiError && (
             <div className="p-3 rounded-xl bg-red-500/20 border border-red-400/30 text-red-200 text-sm">
               API error: {apiError}

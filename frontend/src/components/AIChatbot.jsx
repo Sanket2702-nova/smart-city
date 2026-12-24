@@ -9,13 +9,11 @@ export default function AIChatbot({ token }) {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const listRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     if (listRef.current) {
-      listRef.current.scrollTo({
-        top: listRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
+      listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, isTyping]);
 
@@ -53,11 +51,12 @@ export default function AIChatbot({ token }) {
       ]);
     } finally {
       setIsTyping(false);
+      setTimeout(() => inputRef.current?.focus(), 0);
     }
   };
 
   return (
-    <div className="p-6 rounded-2xl glass-dark flex flex-col h-[calc(100vh-11rem)] min-h-[420px] justify-between overflow-hidden shadow-lg">
+    <div className="p-6 rounded-2xl glass-dark flex flex-col flex-1 min-h-0 justify-between overflow-hidden shadow-lg">
       <div className="flex items-center justify-between border-b border-white/5 pb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-emerald-400 animate-pulse" />
@@ -99,6 +98,7 @@ export default function AIChatbot({ token }) {
 
       <form onSubmit={handleSend} className="flex gap-2 border-t border-white/5 pt-3">
         <input 
+          ref={inputRef}
           type="text" value={input} onChange={e => setInput(e.target.value)}
           disabled={isTyping}
           placeholder="Ask a question (e.g. 'How fast does the city fix street lights?')"
