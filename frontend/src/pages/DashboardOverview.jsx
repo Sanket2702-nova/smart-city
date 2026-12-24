@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, Clock, UserCheck, CheckCircle2, CloudSun, Wind } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+
+const DEFAULT_COORDS = { latitude: 19.076, longitude: 72.8777, city: 'Mumbai' };
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -37,7 +39,57 @@ export default function DashboardOverview({ user, complaints, departments }) {
     { name: 'Resolved', value: resolved, color: '#10B981' }
   ].filter(i => i.value > 0);
 
-  const weatherFeed = { temp: '30°C', humidity: '78%', aqi: '68', condition: 'Partly Cloudy' };
+  const [weatherFeed, setWeatherFeed] = useState({
+    city: DEFAULT_COORDS.city,
+    temp: '--°C',
+    condition: 'Loading...',
+    aqi: null,
+    aqiText: 'Loading...',
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchEnvironmentData = async (latitude, longitude, fallbackCity) => {
+      try {
+        const res = await fetch(`/api/environment?lat=${latitude}&lng=${longitude}`);
+        const data = await res.json();
+        if (cancelled || !res.ok) return;
+
+        setWeatherFeed({
+          city: data.city || fallbackCity || 'Local',
+          temp: data.temp ?? 'N/A',
+          condition: data.condition ?? 'Unavailable',
+          aqi: data.aqi ?? null,
+          aqiText: data.aqiText ?? 'Unavailable',
+        });
+      } catch {
+        if (!cancelled) {
+          setWeatherFeed({
+            city: fallbackCity || 'Local',
+            temp: 'N/A',
+            condition: 'Offline',
+            aqi: null,
+            aqiText: 'Unavailable',
+          });
+        }
+      }
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => fetchEnvironmentData(pos.coords.latitude, pos.coords.longitude, 'Your Location'),
+        () => fetchEnvironmentData(DEFAULT_COORDS.latitude, DEFAULT_COORDS.longitude, DEFAULT_COORDS.city),
+        { timeout: 6000 }
+      );
+    } else {
+      fetchEnvironmentData(DEFAULT_COORDS.latitude, DEFAULT_COORDS.longitude, DEFAULT_COORDS.city);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">      <div className="p-6 rounded-2xl glass-dark flex flex-col md:flex-row justify-between gap-4">
@@ -50,7 +102,7 @@ export default function DashboardOverview({ user, complaints, departments }) {
           <div className="py-2 px-4 rounded-xl bg-white/[0.03] border border-white/5 text-slate-200 flex items-center gap-3 shadow-md">
             <CloudSun className="w-5 h-5 text-amber-500" />
             <div>
-              <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wide">Mumbai Weather</span>
+              <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wide">{weatherFeed.city} Weather</span>
               <strong className="text-sm text-slate-200">{weatherFeed.temp} - {weatherFeed.condition}</strong>
             </div>
           </div>
@@ -58,7 +110,9 @@ export default function DashboardOverview({ user, complaints, departments }) {
             <Wind className="w-5 h-5 text-emerald-400" />
             <div>
               <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wide">Air Quality Index</span>
-              <strong className="text-sm text-slate-200">{weatherFeed.aqi} AQI (Muted)</strong>
+              <strong className="text-sm text-slate-200">
+                {weatherFeed.aqi !== null ? `${weatherFeed.aqi} AQI (${weatherFeed.aqiText})` : weatherFeed.aqiText}
+              </strong>
             </div>
           </div>
         </div>

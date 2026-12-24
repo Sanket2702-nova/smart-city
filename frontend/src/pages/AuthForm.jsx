@@ -13,7 +13,7 @@ export default function AuthForm({ mode, onSwitch, onLogin, onRegister }) {
     if (mode === 'login') {
       onLogin(email, password, role);
     } else {
-      onRegister(name, email, password, role, phone);
+      onRegister(name, email, password, 'citizen', phone);
     }
   };
 
@@ -78,17 +78,19 @@ export default function AuthForm({ mode, onSwitch, onLogin, onRegister }) {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-355 uppercase tracking-wider mb-1.5">Portal Role</label>
-            <select
-              value={role} onChange={e => setRole(e.target.value)}
-              className="w-full py-2.5 px-4 rounded-xl glass-input text-sm capitalize"
-            >
-              <option value="citizen" className="bg-[#141C19] text-white">Citizen User</option>
-              <option value="officer" className="bg-[#141C19] text-white">Department Officer</option>
-              <option value="admin" className="bg-[#141C19] text-white">Central Administrator</option>
-            </select>
-          </div>
+          {mode === 'login' && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-355 uppercase tracking-wider mb-1.5">Portal Role</label>
+              <select
+                value={role} onChange={e => setRole(e.target.value)}
+                className="w-full py-2.5 px-4 rounded-xl glass-input text-sm capitalize"
+              >
+                <option value="citizen" className="bg-[#141C19] text-white">Citizen User</option>
+                <option value="officer" className="bg-[#141C19] text-white">Department Officer</option>
+                <option value="admin" className="bg-[#141C19] text-white">Central Administrator</option>
+              </select>
+            </div>
+          )}
 
           <button 
             type="submit"
@@ -98,29 +100,31 @@ export default function AuthForm({ mode, onSwitch, onLogin, onRegister }) {
           </button>
         </form>
 
-        <div className="border-t border-white/5 pt-4 space-y-2">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block text-center">Fast Demo Access Accounts</span>
-          <div className="grid grid-cols-3 gap-2">
-            <button 
-              onClick={() => setDemoCredential('citizen@gmail.com', 'citizen')}
-              className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
-            >
-              Citizen Demo
-            </button>
-            <button 
-              onClick={() => setDemoCredential('officer@smartcity.gov', 'officer')}
-              className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
-            >
-              Officer Demo
-            </button>
-            <button 
-              onClick={() => setDemoCredential('admin@smartcity.gov', 'admin')}
-              className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
-            >
-              Admin Demo
-            </button>
+        {mode === 'login' && (
+          <div className="border-t border-white/5 pt-4 space-y-2">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block text-center">Fast Demo Access Accounts</span>
+            <div className="grid grid-cols-3 gap-2">
+              <button 
+                onClick={() => setDemoCredential('citizen@gmail.com', 'citizen')}
+                className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
+              >
+                Citizen Demo
+              </button>
+              <button 
+                onClick={() => setDemoCredential('officer@smartcity.gov', 'officer')}
+                className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
+              >
+                Officer Demo
+              </button>
+              <button 
+                onClick={() => setDemoCredential('admin@smartcity.gov', 'admin')}
+                className="py-1.5 px-2 text-[11px] rounded bg-white/[0.04] hover:bg-white/10 border border-white/5 text-slate-300 font-semibold truncate text-center transition-all shadow-sm"
+              >
+                Admin Demo
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="text-center text-sm text-slate-400 pt-2">
           {mode === 'login' ? (
