@@ -25,8 +25,15 @@ RUN composer dump-autoload --optimize --no-dev \
     && chown -R www-data:www-data /app/storage /app/bootstrap/cache
 
 COPY Caddyfile /etc/caddy/Caddyfile
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-ENV PORT=8000
+ENV PORT=8000 \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    CACHE_STORE=array \
+    SESSION_DRIVER=array
 EXPOSE 8000
 
-CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+CMD ["/usr/local/bin/docker-entrypoint.sh"]
