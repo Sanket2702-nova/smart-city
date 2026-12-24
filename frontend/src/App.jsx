@@ -224,7 +224,7 @@ export default function App() {
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {apiError && (
             <div className="p-3 rounded-xl bg-red-500/20 border border-red-400/30 text-red-200 text-sm">
-              API error: {apiError}. Make sure Laravel is running on port 8001.
+              API error: {apiError}
             </div>
           )}
           {activeTab === 'dashboard' && (
